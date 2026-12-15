@@ -3,10 +3,10 @@
 Przemodelowane 2026-10-12: punkty nieaktualne usuniete, rozsiane sekcje scalone tematycznie.
 Legenda: `[ ]` do zrobienia, `[x]` zrobione, `[~]` swiadomie odrzucone (decyzja).
 
-## Stan (2026-11-20)
-- Martwe kolumny: 4 z 33 (na starcie pracy 13): `aspiryna`, `bigmac`, `upc`, `kasjer`. `prad` martwy 2026-11-10..20,
-  poprawka C1 wypchnieta 2026-11-20 - potwierdzic w logu z 2026-11-21
-- `kindle` od 2026-11-17 zapisywal smieci (94981930839.0), poprawka C2 2026-11-20. Wiersze 11-17..pull do wyczyszczenia
+## Stan (2026-12-15)
+- Martwe kolumny: 7 z 33: stare `aspiryna`, `bigmac`, `upc`, `kasjer` + NOWE `prad` (od 12-05), `benzyna` (od 11-28),
+  `rolex` (od 12-11). Trzy nowe to zmiany wygladu stron, nie antyboty (strony laduja sie normalnie)
+- `prad` po C1 dzialal 11-21..12-04. `kindle` po C2 dziala od 11-21 (819, 809, 839). Smieci 11-17..11-20 nadal w CSV
 - `piwo` dziala przez API frisco, potwierdzone na Mikrusie 2026-10-14 (po 258 dniach)
 - Log: jeden format `BLAD nazwa: Typ: [warstwa] opis`, raport zdrowia (`REGRESJA`, `Martwe`) po kazdym przebiegu
 - CSV jest zrodlem kanonicznym, `zik.db` to kopia zapasowa (decyzja 2026-10-06)
@@ -25,8 +25,22 @@ Legenda: `[ ]` do zrobienia, `[x]` zrobione, `[~]` swiadomie odrzucone (decyzja)
       Przyczyna nieznana - sprawdzic `zikFull.log` na Mikrusie z tych dni. Raport zdrowia v2 (lekcja D):
       (a) swiezosc ostatniego wiersza, (b) dziury w datach, (c) skoki >30% (sekcja 4), (d) kolumny martwe >1 dzien
       wypisywane glosno, nie tylko nowe regresje (`prad` byl martwy 11 dni zanim ktos zauwazyl)
-- [ ] Po pushu C1+C2: `git pull` na Mikrusie, rano sprawdzic w logu `prad` = 0.97 i `kindle` = 819 (albo inna
-      rozsadna cena)
+- [x] Po pushu C1+C2: potwierdzone w danych - `prad` 0.97 od 2026-11-21, `kindle` 819 od 2026-11-21
+- [ ] NOWE MARTWE (2026-12-15), wszystkie trzy to zmiana wygladu strony (lekcja E):
+  - [x] `prad` od 12-05 (lekcja E1, 2026-12-15): cena-pradu.pl przebudowana, nie ma juz kolorow `#0070C0`. Log od
+    razu powiedzial, ze to NIE antybot (prawdziwy tytul, 26 kB) - komunikat z C1 zadzialal. Teraz
+    `soup.select_one('.total .big')` + `NAGLOWKI_BOT` + `[tresc]` z tytulem i `len(str(soup.body))`.
+    Rezerwowa kotwica: `<meta description>` "...od 01.01.2026: 0,97 zł/kWh (0,35 zł..."
+  - `rolex` od 12-11: brak klasy `price dig`. Strona ma JSON-LD `Offer` (175308 PLN) - wzor jak `telefon`/`aspiryna`.
+    UWAGA: tytul strony `126618LB-0002` - sprawdzic, czy to nadal ten sam model (koszyk: biale zloto; 126618 to
+    chyba zolte zloto, biale to 126619). Cena 178159 -> 175308
+  - `benzyna` od 11-28: autocentrum na Tailwindzie, klasy to stylistyka (`p-[25px]`), nie znaczenie. Jedyna
+    znaczaca: `bg-fuel-pb` -> tekst `95 | 5,50 | zł | 24 dni temu`. CENA MA 24 DNI - zrodlo zglaszane przez
+    uzytkownikow, nieswieze. Wczesniej skoki 5.5 <-> 6.98 co 1-2 dni (pewnie raz Pb95, raz inne paliwo - pierwsza
+    `price` na stronie). Rozwazyc inne zrodlo (np. srednia e-petrol/regionalna) albo zapisywac wiek ceny
+- [ ] `rolex`, `benzyna`, `kasjer`: `AttributeError: 'NoneType'` zamiast `[tresc]` - `getPageClass` zwraca None
+      i nikt tego nie sprawdza. Wspolna poprawka: `getPageClass` rzuca `[tresc]` z tytulem i dlugoscia strony
+      (jak C1/C2) - jedna zmiana naprawia diagnostyke we wszystkich scraperach na `getPageClass`
 - [ ] Wyczyscic smieci `kindle` w CSV (wartosci > 10000 od 2026-11-17 do dnia pulla na Mikrusie) -> `-1` albo 819.
       CSV zyje na Mikrusie - zaplanowac tak, zeby nie bylo konfliktu z codziennym dopisywaniem i piatkowym pushem
       (poprzednio: skrypt `przelicz_frisco.py` odpalony na Mikrusie, commit `22c5123`)
@@ -213,6 +227,14 @@ Decyzje do podjecia:
   `itemprop="price"` (pusty szablon, glowny produkt, akcesoria). Najpierw `find_all`, potem zawezic do bloku produktu
 - `str.find()` (zwraca -1) i `soup.find()` (zwraca element albo None) to rozne metody o tej samej nazwie - liczy sie TYP
 - `return` w srodku funkcji konczy ja - kod ponizej jest martwy (slad kopiuj-wklej w C2, `UnboundLocalError`)
+- Kotwice od najtrwalszej: API/JSON-LD/microdata (dla maszyn) > klasy z sensem (`total`, `price`, `fuel-pb`) >
+  tekst (`zł/kWh`) > kolory i klasy stylistyczne (`#0070C0`, Tailwind `p-[25px]`) > pozycja/offset. `prad` padl,
+  bo byl zaczepiony na kolorze (przedostatnia kategoria)
+- `x and y` na napisach zwraca jeden z nich (`'.a' and '.b'` == `'.b'`), nie laczy ich. Selektor CSS to JEDEN napis
+- `tag.cokolwiek` w BeautifulSoup szuka znacznika `<cokolwiek>` (np. `cena.group` -> None) - stad dziwne `NoneType`
+- Cichy blad gorszy od glosnego: `len(str(cena))` przy `cena is None` daje zawsze 4 - wyglada wiarygodnie, jest zle
+- Komunikat `[tresc]` z tytulem i dlugoscia odroznia antybota (7 kB, "not a bot") od przebudowy strony (prawdziwy
+  tytul, inna dlugosc) - 2026-12-15 diagnoza `prad` bez logowania na Mikrusa
 
 ## Archeologia danych frisco (ustalona 2026-09-04, przeliczona 2026-10-09)
 - do 2025-05-23 cena PRODUKTU | 2025-05-24..2025-12-11 cena JEDNOSTKOWA | 2025-12-12..2026-03-03 PRODUKTU |
@@ -251,5 +273,8 @@ Decyzje do podjecia:
 - [x] 2026-10-12 piwo: przyczyna (bramka wieku) + `friscoApi`, nowy pid 153955, 17.59 z laptopa
 - [x] 2026-11-20 lekcja C1: `prad` - diagnoza Anubisa curlem na Mikrusie, `NAGLOWKI_BOT`, regex z grupa, `[tresc]` z tytulem
 - [x] 2026-11-20 lekcja C2: `kindle` - microdata `itemprop`, zawezanie do bloku, `find` soup vs str
+- [x] 2026-12-15 lekcja E1: `prad` po przebudowie - hierarchia kotwic, selektor CSS `.total .big`. Po drodze:
+      skrot przez `getPageClass` zgubil `NAGLOWKI_BOT` i diagnostyke; `'.a' and '.b'` to Python, nie CSS;
+      `.group()` jest z regexa, nie z soup; test sciezki bledu zlapal `NameError` i cichy `len(str(None))` = 4
 - Klasa awarii "debug na produkcji" wystapila 5 razy (printPage, `# WyliczZIK()` -> 7 dni, edycja na Mikrusie ->
   backup 3 tyg., `# DBinsert` -> tydzien bazy). Zamknieta przez `__main__` + `debug.py`

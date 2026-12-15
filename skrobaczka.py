@@ -225,12 +225,11 @@ def fryzjer(url):
 
 def prad(url):
 	soup = pobierzSoup(url, NAGLOWKI_BOT)
-	kod = soup.prettify()
-	cena = re.search(r'#0070C0[^>]*>\s*([\d,]+)\s*zł/kWh', kod)
+	cena = soup.select_one('.total .big')
 	if cena is None:
 		title = soup.title.get_text(strip=True) if soup.title is not None else "Brak Tytulu"
-		raise ValueError(f'[tresc] Strona {title} brak matchu dla ceny pradu. Dlugosc strony {len(kod)}')
-	return f.zrobCene(cena.group(1))
+		raise ValueError(f'[tresc] Strona {title} brak matchu dla ceny pradu. Dlugosc strony {len(str(soup.body))}')
+	return f.zrobCene(cena.get_text())
 
 def m2(url):
 	kod = getPage(url)
