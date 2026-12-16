@@ -152,8 +152,16 @@ def printPage(url):
 	with open("s.html", "w") as plik:
 		plik.write(kod)
 
+def bladTresci(soup,opis):
+	title = soup.title.get_text(strip=True) if soup.title is not None else 'brak tytulu'
+	raise ValueError(f'[tresc] brak {opis}. Strona: "{title}", {len(str(soup))} B')
+
 def getPageClass(url,klasa):
-	return pobierzSoup(url).find(class_=klasa)
+	soup = pobierzSoup(url)
+	element = soup.find(class_=klasa)
+	if element is None:
+		bladTresci(soup, f"Nie znaleziono elementu {klasa}")
+	return element
 
 def getPageClassAll(url,klasa):
 	return pobierzSoup(url).find_all(class_=klasa)
@@ -227,8 +235,7 @@ def prad(url):
 	soup = pobierzSoup(url, NAGLOWKI_BOT)
 	cena = soup.select_one('.total .big')
 	if cena is None:
-		title = soup.title.get_text(strip=True) if soup.title is not None else "Brak Tytulu"
-		raise ValueError(f'[tresc] Strona {title} brak matchu dla ceny pradu. Dlugosc strony {len(str(soup.body))}')
+		bladTresci(soup,"Nie znaleziono .total i .big")
 	return f.zrobCene(cena.get_text())
 
 def m2(url):
@@ -274,12 +281,10 @@ def kindl(url):
 	kod = pobierzSoup(url)
 	blok = kod.find(class_='h2 price')
 	if blok is None:
-		title = kod.title.get_text(strip=True) if kod.title is not None else "Brak Tytulu"
-		raise ValueError(f'[tresc] Strona {title} brak matchu dla ceny. Dlugosc strony {len(str(kod))}')
+		bladTresci(kod, "nie znaleziono h2 price")
 	cena = blok.find(attrs={'itemprop': 'price'})
 	if cena is None:
-		title = kod.title.get_text(strip=True) if kod.title is not None else "Brak Tytulu"
-		raise ValueError(f'[tresc] Strona {title} brak matchu dla ceny. Dlugosc strony {len(str(kod))}')
+		bladTresci(kod, "nie znaleziono itemprop: price")
 	return f.zrobCene(cena.get('content'))
 
 def kasjer(url):

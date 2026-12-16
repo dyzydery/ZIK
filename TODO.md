@@ -38,9 +38,11 @@ Legenda: `[ ]` do zrobienia, `[x]` zrobione, `[~]` swiadomie odrzucone (decyzja)
     znaczaca: `bg-fuel-pb` -> tekst `95 | 5,50 | zł | 24 dni temu`. CENA MA 24 DNI - zrodlo zglaszane przez
     uzytkownikow, nieswieze. Wczesniej skoki 5.5 <-> 6.98 co 1-2 dni (pewnie raz Pb95, raz inne paliwo - pierwsza
     `price` na stronie). Rozwazyc inne zrodlo (np. srednia e-petrol/regionalna) albo zapisywac wiek ceny
-- [ ] `rolex`, `benzyna`, `kasjer`: `AttributeError: 'NoneType'` zamiast `[tresc]` - `getPageClass` zwraca None
-      i nikt tego nie sprawdza. Wspolna poprawka: `getPageClass` rzuca `[tresc]` z tytulem i dlugoscia strony
-      (jak C1/C2) - jedna zmiana naprawia diagnostyke we wszystkich scraperach na `getPageClass`
+- [x] `rolex`, `benzyna`, `kasjer`: `AttributeError: 'NoneType'` zamiast `[tresc]` (lekcja E3, 2026-12-16).
+      `bladTresci(soup, opis)` + `getPageClass` rzuca `[tresc]`. Z laptopa: `kasjer` = brak tytulu, 981 B (antybot/
+      zgoda), `rolex` i `benzyna` = prawdziwe strony (przebudowa)
+- [ ] `getPageClassAll` (`karma`, `alkohol`, `lekarz`) - ta sama choroba w innej postaci: pusta lista i `[1]` ->
+      `IndexError`. Przy okazji: `[1]` to wybor po pozycji, nie po znaczeniu
 - [ ] Wyczyscic smieci `kindle` w CSV (wartosci > 10000 od 2026-11-17 do dnia pulla na Mikrusie) -> `-1` albo 819.
       CSV zyje na Mikrusie - zaplanowac tak, zeby nie bylo konfliktu z codziennym dopisywaniem i piatkowym pushem
       (poprzednio: skrypt `przelicz_frisco.py` odpalony na Mikrusie, commit `22c5123`)
@@ -88,9 +90,7 @@ Legenda: `[ ]` do zrobienia, `[x]` zrobione, `[~]` swiadomie odrzucone (decyzja)
 - [ ] `otomoto`: `if len(kwota) < 100: raise` - przy zepsutej paginacji mediana spadnie o polowe bez bledu
 - [x] `kindle` (2026-11-20, lekcja C2): w promocji `h2 price` zawieral `949 zł819 zł...839 zł`, `zrobCene` sklejal
       cyfry -> 94981930839.0. Teraz microdata: `itemprop="price"` WEWNATRZ `.h2.price`, atrybut `content` (819.00)
-- [ ] `kindl`: dwa identyczne bloki `title=... raise` - scalic (`cena = blok.find(...) if blok is not None else None`
-      albo `kod.select_one('.h2.price [itemprop=price]')`). Tytul+raise powtarza sie tez w `prad` - kandydat na
-      wspolna funkcje pomocnicza, np. `brakCeny(soup, opis)`
+- [x] `kindl`/`prad`: zdublowane bloki `title=... raise` zastapione `bladTresci` (E3, 2026-12-16)
 - [ ] `zrobCene` przyjmuje tekst z kilkoma liczbami i skleja cyfry (kindle 94981930839). Rozwazyc: rzucac, gdy w
       tekscie jest wiecej niz jedna liczba
 - [ ] `telefon` 4445 -> 4943/4971 (2026-11-17/19). Sprawdzic, czy to podwyzka, czy inna oferta/wariant
@@ -273,6 +273,8 @@ Decyzje do podjecia:
 - [x] 2026-10-12 piwo: przyczyna (bramka wieku) + `friscoApi`, nowy pid 153955, 17.59 z laptopa
 - [x] 2026-11-20 lekcja C1: `prad` - diagnoza Anubisa curlem na Mikrusie, `NAGLOWKI_BOT`, regex z grupa, `[tresc]` z tytulem
 - [x] 2026-11-20 lekcja C2: `kindle` - microdata `itemprop`, zawezanie do bloku, `find` soup vs str
+- [x] 2026-12-16 lekcja E3: `bladTresci` - sprawdzac blad tam, gdzie wiadomo najwiecej (w `getPageClass`, nie
+      u wywolujacego); jedna zmiana = diagnostyka w 4 scraperach; testy regresji kazar/prad/kindl
 - [x] 2026-12-15 lekcja E1: `prad` po przebudowie - hierarchia kotwic, selektor CSS `.total .big`. Po drodze:
       skrot przez `getPageClass` zgubil `NAGLOWKI_BOT` i diagnostyke; `'.a' and '.b'` to Python, nie CSS;
       `.group()` jest z regexa, nie z soup; test sciezki bledu zlapal `NameError` i cichy `len(str(None))` = 4
