@@ -270,8 +270,17 @@ def aspiryna(url):
 	return f.zrobCene(cena)
 
 def rolex(url):
-	cena = getPageClass(url,'price dig').get_text()
-	cena = cena[:cena.find('z')]
+	produkt = szukajJsonLD(getJsonLD(url), 'Product')
+	if len(produkt) == 0:
+		raise ValueError('[tresc] brak encji Product w JSON-LD')
+	of = produkt[0].get('offers')
+	if isinstance(of, list):
+		of = of[0] if of else None
+	if not isinstance(of, dict):
+		raise ValueError(f'[tresc] bez oferty: offers={of!r}')
+	cena = of.get('price')
+	if not cena:
+		raise ValueError(f'[tresc] bez ceny: oferta={of!r}')
 	return f.zrobCene(cena)
 
 def benzyna(url):

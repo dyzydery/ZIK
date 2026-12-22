@@ -3,9 +3,10 @@
 Przemodelowane 2026-10-12: punkty nieaktualne usuniete, rozsiane sekcje scalone tematycznie.
 Legenda: `[ ]` do zrobienia, `[x]` zrobione, `[~]` swiadomie odrzucone (decyzja).
 
-## Stan (2026-12-15)
-- Martwe kolumny: 7 z 33: stare `aspiryna`, `bigmac`, `upc`, `kasjer` + NOWE `prad` (od 12-05), `benzyna` (od 11-28),
-  `rolex` (od 12-11). Trzy nowe to zmiany wygladu stron, nie antyboty (strony laduja sie normalnie)
+## Stan (2026-12-22)
+- Martwe kolumny: 7 z 33: stare `aspiryna`, `bigmac`, `upc`, `kasjer` + `benzyna` (od 11-28), `rolex` (od 12-11),
+  `telefon` (od ~12-17, produkt niedostepny w sklepie). `prad` po E1 znow dziala na Mikrusie
+- E3 potwierdzone w logu 2026-12-22: `rolex`/`benzyna`/`kasjer` maja `[tresc]` z tytulem i rozmiarem zamiast `NoneType`
 - `prad` po C1 dzialal 11-21..12-04. `kindle` po C2 dziala od 11-21 (819, 809, 839). Smieci 11-17..11-20 nadal w CSV
 - `piwo` dziala przez API frisco, potwierdzone na Mikrusie 2026-10-14 (po 258 dniach)
 - Log: jeden format `BLAD nazwa: Typ: [warstwa] opis`, raport zdrowia (`REGRESJA`, `Martwe`) po kazdym przebiegu
@@ -31,13 +32,19 @@ Legenda: `[ ]` do zrobienia, `[x]` zrobione, `[~]` swiadomie odrzucone (decyzja)
     razu powiedzial, ze to NIE antybot (prawdziwy tytul, 26 kB) - komunikat z C1 zadzialal. Teraz
     `soup.select_one('.total .big')` + `NAGLOWKI_BOT` + `[tresc]` z tytulem i `len(str(soup.body))`.
     Rezerwowa kotwica: `<meta description>` "...od 01.01.2026: 0,97 zł/kWh (0,35 zł..."
-  - `rolex` od 12-11: brak klasy `price dig`. Strona ma JSON-LD `Offer` (175308 PLN) - wzor jak `telefon`/`aspiryna`.
-    UWAGA: tytul strony `126618LB-0002` - sprawdzic, czy to nadal ten sam model (koszyk: biale zloto; 126618 to
-    chyba zolte zloto, biale to 126619). Cena 178159 -> 175308
+  - [x] `rolex` od 12-11 (lekcja E2, 2026-12-22): klasa `price dig` zniknela, stary URL -> 301. Teraz JSON-LD
+    `Product` -> `offers.price` (175308), nie MSRP z `priceSpecification` (203510). URL i opis w koszyku
+    poprawione na 126618LB zolte zloto O41 (ten sam nr sklepu 385557). Zmiana produktu -> tabela w sekcji 4
   - `benzyna` od 11-28: autocentrum na Tailwindzie, klasy to stylistyka (`p-[25px]`), nie znaczenie. Jedyna
     znaczaca: `bg-fuel-pb` -> tekst `95 | 5,50 | zł | 24 dni temu`. CENA MA 24 DNI - zrodlo zglaszane przez
     uzytkownikow, nieswieze. Wczesniej skoki 5.5 <-> 6.98 co 1-2 dni (pewnie raz Pb95, raz inne paliwo - pierwsza
     `price` na stronie). Rozwazyc inne zrodlo (np. srednia e-petrol/regionalna) albo zapisywac wiek ceny
+- [ ] `telefon` od ~2026-12-17: deluxury.pl "Produkt jest niedostepny" - JSON-LD bez `Product`/`Offer`, strona
+      istnieje (prawdziwy tytul S26 Ultra 256GB Black, 186 kB). To NIE blad parsera, tylko brak towaru. Decyzja:
+      czekac (moze wroci) / inny kolor tego samego modelu / inny sklep (-> tabela zmian produktu, sekcja 4).
+      Komunikat moglby to mowic wprost: sprawdzic tekst "niedostępny" i rzucic `[tresc] produkt niedostepny`
+- [ ] Kosmetyka E3: opisy w `bladTresci` daja "brak Nie znaleziono elementu price" - w `opis` tylko CZEGO brakuje
+      (`f"klasy '{klasa}'"`, `"selektora '.total .big'"`). Widoczne w logu 2026-12-22
 - [x] `rolex`, `benzyna`, `kasjer`: `AttributeError: 'NoneType'` zamiast `[tresc]` (lekcja E3, 2026-12-16).
       `bladTresci(soup, opis)` + `getPageClass` rzuca `[tresc]`. Z laptopa: `kasjer` = brak tytulu, 981 B (antybot/
       zgoda), `rolex` i `benzyna` = prawdziwe strony (przebudowa)
@@ -114,6 +121,11 @@ Metadana potrzebna analityce (pionowa kreska na wykresie zamiast falszywej infla
   - `piwo`: pid 3192 (wycofany, `substituted-by 153955`) -> pid 153955, ten sam czteropak. Przerwa 2026-01 .. 2026-10
   - `aspiryna`: URL `/aspirin-500-mg-10-tabletek-2621,p` -> `/produkt/aspirin-10-tabl,3795/` (ten sam produkt)
   - `lot`: cena dnia -> mediana miesiaca KRK-CIA (2026-09-09)
+  - `rolex`: ten sam nr sklepu 385557, ale opis: do 2026-12 "biale zloto O40" (URL: O41), od 2026-12-22 sklep podaje
+    126618LB ZOLTE zloto O41. Nie wiadomo, czy sklep poprawil opis, czy podmienil produkt (O40 = generacja 116xxx
+    sprzed 09.2020). Decyzja 2026-12-22: zostajemy przy pozycji 385557 dla ciaglosci.
+    PODEJRZANE: 178159 co do zlotowki od 2024-09-24 do 2026-12-10 (2+ lata) - stary parser mogl czytac zamrozona
+    liczbe. Rozwazyc oznaczenie tego okresu jako niewiarygodny w analityce
   - `fryzjer`: API rezerwacje-jeanlouisdavid.pl -> jld.pl (ten sam salon M58 i usluga, 2026-10-08)
   - `frisco` x9: zrodlo HTML -> API (jesli dojdzie do skutku)
 
@@ -230,6 +242,9 @@ Decyzje do podjecia:
 - Kotwice od najtrwalszej: API/JSON-LD/microdata (dla maszyn) > klasy z sensem (`total`, `price`, `fuel-pb`) >
   tekst (`zł/kWh`) > kolory i klasy stylistyczne (`#0070C0`, Tailwind `p-[25px]`) > pozycja/offset. `prad` padl,
   bo byl zaczepiony na kolorze (przedostatnia kategoria)
+- Funkcja "znajdz wszystkie" zwraca liste (pusta = nic), "znajdz jeden" zwraca element albo None. Sprawdzenie
+  musi pasowac: `if not lista` vs `if x is None`. Pomieszanie -> `'list' object has no attribute 'get'`
+- Stala wartosc co do grosza przez miesiace to tez sygnal ostrzegawczy (rolex 178159 przez 2 lata)
 - `x and y` na napisach zwraca jeden z nich (`'.a' and '.b'` == `'.b'`), nie laczy ich. Selektor CSS to JEDEN napis
 - `tag.cokolwiek` w BeautifulSoup szuka znacznika `<cokolwiek>` (np. `cena.group` -> None) - stad dziwne `NoneType`
 - Cichy blad gorszy od glosnego: `len(str(cena))` przy `cena is None` daje zawsze 4 - wyglada wiarygodnie, jest zle
@@ -273,6 +288,8 @@ Decyzje do podjecia:
 - [x] 2026-10-12 piwo: przyczyna (bramka wieku) + `friscoApi`, nowy pid 153955, 17.59 z laptopa
 - [x] 2026-11-20 lekcja C1: `prad` - diagnoza Anubisa curlem na Mikrusie, `NAGLOWKI_BOT`, regex z grupa, `[tresc]` z tytulem
 - [x] 2026-11-20 lekcja C2: `kindle` - microdata `itemprop`, zawezanie do bloku, `find` soup vs str
+- [x] 2026-12-22 lekcja E2: `rolex` na JSON-LD - `szukajJsonLD` zwraca LISTE (nigdy None), `if not lista` + `[0]`;
+      `price` vs MSRP; martwy kod w komentarzach usuwac (historia jest w gicie); decyzja o ciaglosci produktu
 - [x] 2026-12-16 lekcja E3: `bladTresci` - sprawdzac blad tam, gdzie wiadomo najwiecej (w `getPageClass`, nie
       u wywolujacego); jedna zmiana = diagnostyka w 4 scraperach; testy regresji kazar/prad/kindl
 - [x] 2026-12-15 lekcja E1: `prad` po przebudowie - hierarchia kotwic, selektor CSS `.total .big`. Po drodze:
